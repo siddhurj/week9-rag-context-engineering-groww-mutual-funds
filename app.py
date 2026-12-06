@@ -161,7 +161,20 @@ def gmail_access_token() -> str:
         data={"client_id": client_id, "client_secret": client_secret, "refresh_token": refresh_token, "grant_type": "refresh_token"},
         timeout=30,
     )
-    response.raise_for_status()
+    if not response.ok:
+        try:
+            detail = response.json()
+            error_code = detail.get("error", "unknown_error")
+            error_description = detail.get("error_description", response.reason)
+        except ValueError:
+            error_code = "http_error"
+            error_description = response.reason
+        raise RuntimeError(
+            f"Google OAuth token refresh failed ({response.status}, {error_code}): "
+            f"{error_description}. Check that GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET "
+            f"belong to the same active OAuth client, and that GMAIL_REFRESH_TOKEN "
+            f"was generated using that exact client pair."
+        )
     return response.json()["access_token"]
 
 def gmail_create_draft(record: dict[str, Any]) -> dict[str, str]:
