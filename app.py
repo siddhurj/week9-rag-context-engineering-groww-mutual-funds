@@ -118,9 +118,9 @@ def build_record(retrieved_chunks: list[str]) -> dict[str, Any]:
 
 def notion_append(record: dict[str, Any]) -> dict[str, str]:
     token = get_secret("NOTION_TOKEN")
-    parent_id = get_secret("NOTION_PARENT_PAGE_ID")
+    parent_id = get_secret("NOTION_PARENT_PAGE_ID", "42ebef2100b1812b96b4cc7c8f8cf580")
     if not token or not parent_id:
-        raise RuntimeError("Notion is not configured. Add NOTION_TOKEN and NOTION_PARENT_PAGE_ID to Streamlit Secrets.")
+        raise RuntimeError("Notion is not configured. Add NOTION_TOKEN to Streamlit Secrets and invite that Notion integration to the Week 9 Notion page. NOTION_PARENT_PAGE_ID is prefilled in the app.")
     content_lines = [
         {"type": "heading_2", "heading_2": {"rich_text": [{"type": "text", "text": {"content": f"Weekly Product Pulse — {record['date']}"}}]}},
         {"type": "paragraph", "paragraph": {"rich_text": [{"type": "text", "text": {"content": "Product: Groww Mutual Funds | Same product as Milestone 4"}}]}},
