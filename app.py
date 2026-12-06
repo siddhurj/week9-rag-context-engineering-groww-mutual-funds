@@ -190,7 +190,7 @@ def gmail_access_token() -> str:
             error_code = "http_error"
             error_description = response.reason
         raise RuntimeError(
-            f"Google OAuth token refresh failed ({response.status}, {error_code}): "
+            f"Google OAuth token refresh failed ({response.status_code}, {error_code}): "
             f"{error_description}. Check that GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET "
             f"belong to the same active OAuth client, and that GMAIL_REFRESH_TOKEN "
             f"was generated using that exact client pair."
