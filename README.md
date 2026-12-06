@@ -37,8 +37,8 @@ The live Notion and Gmail actions require credentials configured in the Streamli
 
 ### 2. Gmail
 1. In [Google Cloud Console](https://console.cloud.google.com/), create/select a project and enable the Gmail API.
-2. Configure an OAuth consent screen and create an OAuth client suitable for your account/testing mode.
-3. In the Google Cloud Console, create an OAuth Client ID (Desktop app works for a personal testing setup). Add your own Gmail account as a test user if the consent screen is in Testing.
+2. Configure the OAuth consent screen. If the app is in Testing mode, add your own Gmail account as a test user.
+3. In Google Cloud Console → Credentials, create an OAuth Client ID. A Desktop app client is suitable for a personal testing setup.
 4. Open [Google OAuth 2.0 Playground](https://developers.google.com/oauthplayground/), open its settings, enable **Use your own OAuth credentials**, and enter the OAuth client ID and client secret.
 5. In Step 1, enter the scope `https://www.googleapis.com/auth/gmail.compose`, authorize with the Gmail account that should own the draft, then exchange the authorization code in Step 2. Copy the **refresh token** from the token response. Treat it as a password.
 6. Add these values in Streamlit **App settings → Secrets**:
@@ -47,6 +47,8 @@ The live Notion and Gmail actions require credentials configured in the Streamli
    - `GMAIL_REFRESH_TOKEN`
 
 The app creates the draft with the required subject and no recipient. It does not send email. Never add OAuth tokens, integration secrets, or a real `secrets.toml` file to GitHub.
+
+**Protocol note:** The deployed app calls the official Notion and Gmail REST APIs directly. This is a live API integration behind a human approval gate, not an MCP protocol client.
 
 ### 3. Streamlit Cloud
 After committing the changes, open the app's **Settings → Secrets**, add the credentials as TOML values, save, and let the app restart. Test the approval gate with both credentials configured. The UI reports Notion and Gmail success/failure separately.
