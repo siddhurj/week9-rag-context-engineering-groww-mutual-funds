@@ -38,7 +38,7 @@ The live Notion and Gmail actions require credentials configured in the Streamli
 ### 2. Gmail
 1. In [Google Cloud Console](https://console.cloud.google.com/), create/select a project and enable the Gmail API.
 2. Configure the OAuth consent screen. If the app is in Testing mode, add your own Gmail account as a test user.
-3. In Google Cloud Console → Credentials, create an OAuth Client ID. A Desktop app client is suitable for a personal testing setup.
+3. In Google Cloud Console → Credentials, create an OAuth Client ID with application type **Web application**. Add this authorized redirect URI: `https://developers.google.com/oauthplayground`.
 4. Open [Google OAuth 2.0 Playground](https://developers.google.com/oauthplayground/), open its settings, enable **Use your own OAuth credentials**, and enter the OAuth client ID and client secret.
 5. In Step 1, enter the scope `https://www.googleapis.com/auth/gmail.compose`, authorize with the Gmail account that should own the draft, then exchange the authorization code in Step 2. Copy the **refresh token** from the token response. Treat it as a password.
 6. Add these values in Streamlit **App settings → Secrets**:
