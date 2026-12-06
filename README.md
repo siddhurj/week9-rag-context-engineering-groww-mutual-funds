@@ -3,7 +3,7 @@
 
 **Product continuity:** This project uses **Groww Mutual Funds**, the same product selected for Milestone 4. Week 9 is a separate implementation focused on RAG and context engineering; it is not the Week 10 ReviewPulse AI submission.
 
-A Streamlit prototype demonstrating a retrieval-augmented workflow that takes public customer feedback and curated official fee-reference documents, retrieves relevant evidence, assembles a traceable context window, and produces a structured product pulse and customer fee explanation.
+A Streamlit prototype that takes a curated public customer-feedback CSV and official fee-reference notes, retrieves relevant evidence, assembles a traceable context window, and produces a structured weekly product pulse and customer fee explanation.
 
 ## Run locally
 
@@ -16,22 +16,56 @@ streamlit run app.py
 ```
 
 ## Workflow
-1. Load `data/feedback.csv` (public discussions with source URLs, product scope, evidence type and confidence notes).
-2. Review themes and evidence limitations in **Feedback intelligence**.
-3. Enter a fee-related question in **RAG retrieval**. The app uses TF-IDF vector retrieval over `knowledge_base/fee_sources.jsonl` and ranks the most relevant chunks.
-4. Inspect the retrieved passages and assembled context window. Each chunk retains source ID, source type, source title, URL, topic and last-checked date.
+1. Load `data/feedback.csv` with source URLs, product scope, evidence type and confidence notes.
+2. Review the themes and evidence limitations in **Feedback intelligence**.
+3. Enter a fee-related question in **RAG retrieval**. The app uses TF-IDF retrieval over `knowledge_base/fee_sources.jsonl`.
+4. Inspect retrieved passages and the assembled context window. Each chunk retains source ID, source type, source title, URL, topic and last-checked date.
 5. Review the weekly pulse and fee explainer in **Generated outputs**.
-6. In **Approval & MCP demo**, tick both review/approval checkboxes and click the approval button. This creates `outputs/approval_record.json` and `outputs/gmail_draft_text.txt` locally.
+6. In **Approval & live actions**, tick both approval checkboxes and click the action button. When credentials are configured, the app appends the structured record to the selected Notion page and creates an **unsent Gmail draft**. The app never sends email.
+
+## Live integration setup
+
+The live Notion and Gmail actions require credentials configured in the Streamlit deployment. ChatGPT's connected Notion/Gmail accounts are not automatically available to the public Streamlit app.
+
+### 1. Notion
+1. Create an internal integration at [Notion integrations](https://www.notion.so/profile/integrations).
+2. Give it access to read and insert content (the app appends blocks to a page).
+3. Copy its internal integration secret.
+4. Open the Week 9 Notion destination page: https://app.notion.com/p/42ebef2100b1812b96b4cc7c8f8cf580
+5. Use the page's **••• → Connections / Add connections** option to add the integration. Without this share, the API will return an access error.
+6. Add `NOTION_TOKEN` in Streamlit **App settings → Secrets**. The destination page ID is prefilled in `app.py`; optionally override it with `NOTION_PARENT_PAGE_ID`.
+
+### 2. Gmail
+1. In [Google Cloud Console](https://console.cloud.google.com/), create/select a project and enable the Gmail API.
+2. Configure an OAuth consent screen and create an OAuth client suitable for your account/testing mode.
+3. Obtain an offline refresh token with the `https://www.googleapis.com/auth/gmail.compose` scope. The app uses the refresh token to obtain short-lived access tokens and call Gmail's drafts endpoint.
+4. Add these values in Streamlit **App settings → Secrets**:
+   - `GMAIL_CLIENT_ID`
+   - `GMAIL_CLIENT_SECRET`
+   - `GMAIL_REFRESH_TOKEN`
+
+The app creates the draft with the required subject and no recipient. It does not send email. Never add OAuth tokens, integration secrets, or a real `secrets.toml` file to GitHub.
+
+### 3. Streamlit Cloud
+After committing the changes, open the app's **Settings → Secrets**, add the credentials as TOML values, save, and let the app restart. Test the approval gate with both credentials configured. The UI reports Notion and Gmail success/failure separately.
+
+Example secrets format (replace placeholders in Streamlit Cloud only):
+
+```toml
+NOTION_TOKEN = "secret_xxx"
+GMAIL_CLIENT_ID = "your-oauth-client-id"
+GMAIL_CLIENT_SECRET = "your-oauth-client-secret"
+GMAIL_REFRESH_TOKEN = "your-google-oauth-refresh-token"
+# Optional; defaults to the Week 9 Notion page ID
+# NOTION_PARENT_PAGE_ID = "42ebef2100b1812b96b4cc7c8f8cf580"
+```
 
 ## RAG and context engineering choices
 - **Chunking:** Source notes are stored as small, topic-focused chunks in JSONL.
 - **Metadata:** Each chunk carries a stable ID, source name, source type, URL, topic and last-checked date.
 - **Retrieval:** `TfidfVectorizer` with unigram/bigram features ranks relevant chunks using cosine similarity.
 - **Context assembly:** Retrieved chunks are assembled with provenance labels and source URLs. The UI can restrict retrieval to official sources, keeping customer reports separate from authoritative fee references.
-- **Grounding:** The fee explanation is a controlled, source-grounded template. It must not invent scheme-specific rates or claim that the observed confusion is recurring.
-
-## Approval and MCP status
-The prototype's approval gate is a **simulated local approval step**. It writes local JSON and email-draft text only; it does not directly call Notion or Gmail APIs and never sends email. If the assignment requires real MCP actions, perform the Notion append and Gmail draft creation separately after explicit human approval, then capture screenshots/evidence. Do not describe local file writes as live MCP calls.
+- **Grounding:** The fee explanation is a controlled, source-grounded template. It must not invent scheme-specific rates or claim the observed confusion is recurring.
 
 ## Fee issue identified
 A potential comprehension gap between BER shown as the primary expense-ratio figure on Groww and the broader TER disclosed elsewhere. The current feedback sample contains one independent Groww-specific BER/TER discussion. **Recurrence is not established**, so the project treats this as a candidate issue rather than a proven recurring problem.
@@ -39,12 +73,13 @@ A potential comprehension gap between BER shown as the primary expense-ratio fig
 ## Limitations
 - Public posts are self-selected, not representative support-ticket data.
 - Some discussions are category-level or describe unverified individual reports.
-- The knowledge base contains curated source notes, not a live crawl or a complete copy of the linked pages. Recheck official sources before using the explanation for customer support.
+- The knowledge base contains curated source notes, not a live crawl or a complete copy of linked pages. Recheck official sources before using the explanation for customer support.
 - TF-IDF is a lightweight local retrieval baseline, not a semantic embedding model.
 - The app uses a controlled template for the generated explanation; it does not call an LLM by default.
+- Live integrations are only active after the secrets are configured and the Notion integration has access to the destination page.
 
 ## Project files
-- `app.py` — Streamlit prototype
+- `app.py` — Streamlit prototype and human approval gate
 - `data/feedback.csv` — public feedback dataset
 - `knowledge_base/fee_sources.jsonl` — retrieval corpus with metadata and provenance
 - `outputs/weekly_product_pulse.md` — internal pulse
