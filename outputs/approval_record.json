@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-06",
+  "top_themes": ["Plan and fee clarity", "Order and SIP visibility", "Portfolio accuracy and trust"],
+  "weekly_pulse_file": "weekly_product_pulse.md",
+  "identified_fee_issue": {
+    "issue": "Potential confusion between BER shown on Groww and broader TER",
+    "evidence": "One independent Groww-specific public discussion in the available sample",
+    "recurrence_established": false
+  },
+  "explanation_file": "fee_explainer.md",
+  "source_links": [
+    "https://groww.in/updates/groww-now-shows-base-expense-ratio-instead-of-total-expense-ratio",
+    "https://www.amfiindia.com/ter-of-mf-schemes"
+  ],
+  "approval": {"human_approved": false, "status": "sample evidence only; user must approve in app"}
+}

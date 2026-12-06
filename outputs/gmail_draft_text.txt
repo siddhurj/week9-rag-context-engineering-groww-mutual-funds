@@ -1,0 +1,7 @@
+Subject: Weekly Product Pulse + Customer Clarification — Groww Mutual Funds
+
+This is a sample draft template. The app creates a fresh local draft after the reviewer approves the workflow.
+
+See outputs/weekly_product_pulse.md for the weekly product pulse and outputs/fee_explainer.md for the customer fee explanation.
+
+No email has been sent.
