@@ -138,14 +138,34 @@ def notion_append(record: dict[str, Any]) -> dict[str, str]:
     for bullet in record["explanation_bullets"]:
         content_lines.append({"type": "bulleted_list_item", "bulleted_list_item": {"rich_text": [{"type": "text", "text": {"content": bullet}}]}})
     content_lines.append({"type": "paragraph", "paragraph": {"rich_text": [{"type": "text", "text": {"content": "Official sources: " + " | ".join(record["source_links"])}}]}})
+    headers = {"Authorization": f"Bearer {token}", "Notion-Version": NOTION_VERSION, "Content-Type": "application/json"}
+    # Idempotency guard: prevent duplicate daily pulse blocks if Gmail fails and the user retries.
+    next_url = f"https://api.notion.com/v1/blocks/{parent_id}/children?page_size=100"
+    existing_titles = set()
+    while next_url:
+        check = requests.get(next_url, headers=headers, timeout=30)
+        check.raise_for_status()
+        payload = check.json()
+        for block in payload.get("results", []):
+            block_type = block.get("type", "")
+            rich = block.get(block_type, {}).get("rich_text", [])
+            title = "".join(part.get("plain_text", "") for part in rich)
+            if title:
+                existing_titles.add(title)
+        next_url = payload.get("next_cursor")
+        if next_url:
+            next_url = f"https://api.notion.com/v1/blocks/{parent_id}/children?page_size=100&start_cursor={next_url}"
+    daily_title = f"Weekly Product Pulse — {record['date']}"
+    if daily_title in existing_titles:
+        return {"parent_page_id": parent_id, "appended_blocks": "0", "already_exists": True}
     response = requests.patch(
         f"https://api.notion.com/v1/blocks/{parent_id}/children",
-        headers={"Authorization": f"Bearer {token}", "Notion-Version": NOTION_VERSION, "Content-Type": "application/json"},
+        headers=headers,
         json={"children": content_lines},
         timeout=30,
     )
     response.raise_for_status()
-    return {"parent_page_id": parent_id, "appended_blocks": str(len(content_lines))}
+    return {"parent_page_id": parent_id, "appended_blocks": str(len(content_lines)), "already_exists": False}
 
 def gmail_access_token() -> str:
     access = get_secret("GMAIL_ACCESS_TOKEN")
@@ -265,7 +285,10 @@ with t4:
         try:
             notion_result = notion_append(record)
             notion_done = True
-            st.success(f"Notion append completed ({notion_result['appended_blocks']} blocks).")
+            if notion_result.get("already_exists"):
+                st.info("Today's Notion pulse is already present. Skipped append to prevent a duplicate.")
+            else:
+                st.success(f"Notion append completed ({notion_result['appended_blocks']} blocks).")
         except Exception as exc:
             errors.append(f"Notion: {exc}")
             st.error(f"Notion action failed: {exc}")
